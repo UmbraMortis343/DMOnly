@@ -58,6 +58,11 @@ It only reads Instagram and Messenger notifications and has no internet permissi
 "restricted setting": *Settings → Apps → Resistance Notifications → ⋮ → Allow restricted settings*.
 Google Play Protect may warn about it because it reads notifications; that's expected for this kind of app.
 
+**If notifications stop:** open Resistance Notifications. It shows what's wrong and a button to fix it,
+for example when the phone has put it to sleep (Samsung does this to apps you don't open) or Android has
+taken away its permission to show notifications. If it can't show its own notification, it leaves the
+official one alone, so you never miss a message.
+
 ## Building it yourself
 
 Pushing to `main` builds both apps (`app/` and `notifs/`) and publishes a release with GitHub Actions. To build in your own copy, add two repository

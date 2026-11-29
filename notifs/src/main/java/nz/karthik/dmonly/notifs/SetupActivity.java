@@ -24,7 +24,7 @@ public class SetupActivity extends Activity {
 
     private Switch relaySwitch;
     private TextView status;
-    private Button accessButton;
+    private Button accessButton, notifButton, sleepButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,6 +67,20 @@ public class SetupActivity extends Activity {
         accessButton.setOnClickListener(v -> askForAccess());
         col.addView(accessButton, blp(dp(12)));
 
+        notifButton = new Button(this);
+        notifButton.setText("Allow it to show notifications");
+        notifButton.setOnClickListener(v -> openSettings(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())));
+        col.addView(notifButton, blp(dp(8)));
+
+        // Phones (Samsung especially) put apps you never open to sleep, which stops the relay.
+        sleepButton = new Button(this);
+        sleepButton.setText("Don't let the phone put it to sleep");
+        sleepButton.setOnClickListener(v -> openSettings(new Intent(
+                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                android.net.Uri.parse("package:" + getPackageName()))));
+        col.addView(sleepButton, blp(dp(8)));
+
         note(col, "If Android says it's a \"restricted setting\": open Settings > Apps > Resistance "
                 + "Notifications, tap the ⋮ menu (top right) > Allow restricted settings, then come back "
                 + "and tap Allow notification access again.");
@@ -98,12 +112,22 @@ public class SetupActivity extends Activity {
     private void refresh() {
         boolean on = NotifRelayService.relayOn(this);
         boolean access = hasAccess();
+        boolean canPost = NotifRelayService.canPost(getSystemService(android.app.NotificationManager.class));
+        boolean awake = getSystemService(android.os.PowerManager.class)
+                .isIgnoringBatteryOptimizations(getPackageName());
+        notifButton.setVisibility(on && !canPost ? android.view.View.VISIBLE : android.view.View.GONE);
+        sleepButton.setVisibility(on && !awake ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (on && access) NotifRelayService.reconnect(this);
         relaySwitch.setOnCheckedChangeListener(null);
         relaySwitch.setChecked(on);
         relaySwitch.setOnCheckedChangeListener((b, c) -> setRelay(c));
         accessButton.setVisibility(on && !access ? android.view.View.VISIBLE : android.view.View.GONE);
         if (!on) status.setText("Off. Notifications come from the official apps as normal.");
         else if (!access) status.setText("Needs notification access (button below).");
+        else if (!canPost) status.setText("Not allowed to show notifications (button below), so it's "
+                + "leaving the official ones alone.");
+        else if (!awake) status.setText("On, but the phone may put it to sleep, which stops it "
+                + "(button below).");
         else if (!NotifRelayService.mainAppInstalled(this))
             status.setText("On, but The Resistance isn't installed, so taps open the official apps.");
         else status.setText("On. Instagram and Messenger notifications open The Resistance.");
@@ -137,6 +161,15 @@ public class SetupActivity extends Activity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void openSettings(Intent i) {
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:" + getPackageName())));
+        }
     }
 
     private boolean hasAccess() {

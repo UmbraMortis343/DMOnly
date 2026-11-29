@@ -10,6 +10,9 @@ import android.service.notification.StatusBarNotification;
 public class ClearReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
+        // The Resistance pings this whenever you open a tab: a chance to reconnect the relay
+        // if Android had disconnected it.
+        NotifRelayService.reconnect(context);
         String prefix = intent.getStringExtra("prefix");
         if (!NotifRelayService.TAG_IG.equals(prefix) && !NotifRelayService.TAG_FB.equals(prefix)) return;
         try {

@@ -83,10 +83,15 @@ public class NotifRelayService extends NotificationListenerService {
             CharSequence title = x.getCharSequence(Notification.EXTRA_TITLE);
             CharSequence text = x.getCharSequence(Notification.EXTRA_BIG_TEXT);
             if (text == null) text = x.getCharSequence(Notification.EXTRA_TEXT);
+            if (text == null) text = lastMessage(x);   // chat-style notifications keep the text here
+            if (title == null) title = x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE);
             if (title == null && text == null) return;
 
             NotificationManager nm = getSystemService(NotificationManager.class);
             ensureChannel(nm);
+            // If Android has taken away this app's permission to show notifications (it does that
+            // to apps you don't open), leave the original alone rather than hiding it for nothing.
+            if (!canPost(nm)) return;
 
             boolean ig = app.equals("ig");
             // Tap -> The Resistance on the right tab. (If it's not installed, the original tap action.)
@@ -125,6 +130,33 @@ public class NotifRelayService extends NotificationListenerService {
             cancelQuietly(sbn);
         } catch (Exception ignored) {
             // Never crash on an odd notification; the original just stays where it is.
+        }
+    }
+
+    /** Can this app actually show its notifications right now? */
+    static boolean canPost(NotificationManager nm) {
+        if (!nm.areNotificationsEnabled()) return false;
+        NotificationChannel ch = nm.getNotificationChannel(CHANNEL);
+        return ch == null || ch.getImportance() != NotificationManager.IMPORTANCE_NONE;
+    }
+
+    /** The newest message's text in a chat-style (MessagingStyle) notification. */
+    private static CharSequence lastMessage(Bundle x) {
+        android.os.Parcelable[] msgs = x.getParcelableArray(Notification.EXTRA_MESSAGES);
+        if (msgs == null || msgs.length == 0 || !(msgs[msgs.length - 1] instanceof Bundle)) return null;
+        return ((Bundle) msgs[msgs.length - 1]).getCharSequence("text");
+    }
+
+    /** Android sometimes drops the connection (e.g. after the phone put the app to sleep): ask back in. */
+    @Override
+    public void onListenerDisconnected() {
+        reconnect(this);
+    }
+
+    static void reconnect(Context c) {
+        try {
+            requestRebind(new ComponentName(c, NotifRelayService.class));
+        } catch (Exception ignored) {
         }
     }
 
