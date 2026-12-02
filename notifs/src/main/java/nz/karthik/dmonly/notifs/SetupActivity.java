@@ -25,6 +25,7 @@ public class SetupActivity extends Activity {
     private Switch relaySwitch;
     private TextView status;
     private Button accessButton, notifButton, sleepButton;
+    private TextView seen;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,6 +82,26 @@ public class SetupActivity extends Activity {
                 android.net.Uri.parse("package:" + getPackageName()))));
         col.addView(sleepButton, blp(dp(8)));
 
+        seen = new TextView(this);
+        seen.setTextSize(14);
+        seen.setTextColor(getColor(R.color.bar_fg));
+        seen.setPadding(0, dp(16), 0, 0);
+        col.addView(seen);
+        note(col, "Nothing at all for a while? Instagram and Messenger themselves may have been put to "
+                + "sleep (Samsung does this to apps you don't open), so they get no messages to pass on. "
+                + "Make them \"Unrestricted\" here, and on a Samsung remove them from Settings > Battery > "
+                + "Background usage limits > Sleeping / Deep sleeping apps.");
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (String[] app : new String[][]{{"Instagram", "com.instagram.android"}, {"Messenger", "com.facebook.orca"}}) {
+            Button b = new Button(this);
+            b.setText(app[0] + " settings");
+            b.setOnClickListener(v -> openSettings(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:" + app[1]))));
+            row.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        col.addView(row, blp(dp(8)));
+
         note(col, "If Android says it's a \"restricted setting\": open Settings > Apps > Resistance "
                 + "Notifications, tap the ⋮ menu (top right) > Allow restricted settings, then come back "
                 + "and tap Allow notification access again.");
@@ -118,6 +139,10 @@ public class SetupActivity extends Activity {
         notifButton.setVisibility(on && !canPost ? android.view.View.VISIBLE : android.view.View.GONE);
         sleepButton.setVisibility(on && !awake ? android.view.View.VISIBLE : android.view.View.GONE);
         if (on && access) NotifRelayService.reconnect(this);
+        android.content.SharedPreferences p = NotifRelayService.prefs(this);
+        seen.setText("Last notification seen from Instagram: " + ago(p.getLong("seen_ig", 0))
+                + "\nFrom Messenger: " + ago(p.getLong("seen_fb", 0))
+                + "\nRelay last started: " + ago(p.getLong("connected", 0)));
         relaySwitch.setOnCheckedChangeListener(null);
         relaySwitch.setChecked(on);
         relaySwitch.setOnCheckedChangeListener((b, c) -> setRelay(c));
@@ -161,6 +186,15 @@ public class SetupActivity extends Activity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private static String ago(long t) {
+        if (t == 0) return "not yet";
+        long m = (System.currentTimeMillis() - t) / 60_000;
+        if (m < 1) return "just now";
+        if (m < 60) return m + " min ago";
+        if (m < 48 * 60) return (m / 60) + " h ago";
+        return (m / 1440) + " days ago";
     }
 
     private void openSettings(Intent i) {

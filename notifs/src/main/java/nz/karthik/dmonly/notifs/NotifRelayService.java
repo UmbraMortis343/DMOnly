@@ -52,6 +52,11 @@ public class NotifRelayService extends NotificationListenerService {
         return c.getSharedPreferences("relay", MODE_PRIVATE);
     }
 
+    @Override
+    public void onListenerConnected() {
+        prefs(this).edit().putLong("connected", System.currentTimeMillis()).apply();
+    }
+
     static boolean relayOn(Context c) {
         return prefs(c).getBoolean("relay_on", true);
     }
@@ -71,6 +76,8 @@ public class NotifRelayService extends NotificationListenerService {
             if (!relayOn(this)) return;
             String app = appFor(sbn.getPackageName());
             if (app == null) return;
+            // For the setup screen: proof that Instagram / Messenger are still sending notifications.
+            prefs(this).edit().putLong("seen_" + app, System.currentTimeMillis()).apply();
 
             Notification n = sbn.getNotification();
             if ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0) return;   // e.g. "uploading..."
