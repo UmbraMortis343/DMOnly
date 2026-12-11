@@ -48,7 +48,10 @@ final class Outbox {
             m.text = cut(text, 4000);
             m.time = time;
             m.loose = exactTime ? "" : sha(app, m.chat, m.sender, m.text);
-            m.id = exactTime ? sha(app, m.chat, m.sender, m.text, Long.toString(time))
+            // With an exact time, the fingerprint is app + text + time only: Instagram switches the
+            // sender between username ("staara_") and display name ("taara <3") from one update to
+            // the next, and a 1:1 chat is named after the sender, so neither can be part of it.
+            m.id = exactTime ? sha(app, m.text, Long.toString(time))
                     : sha(app, m.chat, m.sender, m.text, Long.toString(time / LOOSE_MS));
             return m;
         }
