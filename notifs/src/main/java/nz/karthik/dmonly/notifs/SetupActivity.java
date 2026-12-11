@@ -240,7 +240,7 @@ public class SetupActivity extends Activity {
         keyField = new EditText(this);
         keyField.setSingleLine(true);
         keyField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        keyField.setHint("Paste or type the add-only key");
+        keyField.setHint("Messages key (from npm.cmd run messages-key)");
         keyField.setTextColor(getColor(R.color.bar_active));
         col.addView(keyField, blp(dp(4)));
 
@@ -258,17 +258,12 @@ public class SetupActivity extends Activity {
             keyField.setText("");
             refreshCapture();
         });
-        Button newKey = new Button(this);
-        newKey.setText("Make a new key");
-        newKey.setOnClickListener(v -> makeKey());
-        keyRow.addView(saveKey, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        keyRow.addView(newKey, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        col.addView(keyRow, blp(dp(4)));
-
         Button test = new Button(this);
         test.setText("Test connection");
         test.setOnClickListener(v -> testConnection());
-        col.addView(test, blp(dp(4)));
+        keyRow.addView(saveKey, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        keyRow.addView(test, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        col.addView(keyRow, blp(dp(4)));
 
         captureStatus = new TextView(this);
         captureStatus.setTextSize(14);
@@ -285,31 +280,6 @@ public class SetupActivity extends Activity {
             return;
         }
         NotifRelayService.prefs(this).edit().putString("server", s).apply();
-    }
-
-    /** A new random key, saved here and copied once so you can paste it into the server. */
-    private void makeKey() {
-        new AlertDialog.Builder(this)
-                .setTitle("Make a new key?")
-                .setMessage("This replaces the saved key and copies the new one. Then, on your computer, in the "
-                        + "atc-tasks folder, run:\n\nnpx.cmd wrangler secret put MESSAGES_INGEST_KEY\n\n"
-                        + "and paste it when asked. Don't paste it anywhere else.")
-                .setPositiveButton("Make & copy", (d, w) -> {
-                    byte[] b = new byte[32];
-                    new java.security.SecureRandom().nextBytes(b);
-                    String k = android.util.Base64.encodeToString(b,
-                            android.util.Base64.URL_SAFE | android.util.Base64.NO_PADDING | android.util.Base64.NO_WRAP);
-                    NotifRelayService.prefs(this).edit().putString("ingest_key", k).apply();
-                    android.content.ClipData clip = android.content.ClipData.newPlainText("key", k);
-                    android.os.PersistableBundle extras = new android.os.PersistableBundle();
-                    extras.putBoolean("android.content.extra.IS_SENSITIVE", true);   // hide it from clipboard previews
-                    clip.getDescription().setExtras(extras);
-                    getSystemService(android.content.ClipboardManager.class).setPrimaryClip(clip);
-                    Toast.makeText(this, "New key saved and copied.", Toast.LENGTH_LONG).show();
-                    refreshCapture();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
     }
 
     private void testConnection() {
