@@ -2,11 +2,14 @@
 <!--
   Resistance Notifications: an optional add-on for The Resistance.
   It is a separate app so the main app never needs notification access.
-  No internet permission: it can't send anything anywhere.
+  Internet is used only by "Send messages to my assistant" (off by default), and only to the
+  server address you enter in its settings.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Only for "Send messages to my assistant", if you turn it on -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets the setup screen ask "don't put this app to sleep" (sleeping stops the relay) -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 

@@ -23,8 +23,9 @@ import android.service.notification.StatusBarNotification;
  * still shows and works on a smartwatch), and removes the original. Tapping it opens
  * The Resistance on the right tab instead of the official app.
  *
- * It only ever looks at notifications from the apps listed in appFor(); everything else
- * is ignored. This app has no internet permission.
+ * It only ever looks at notifications from the apps listed in appFor() (and, for "Send
+ * messages to my assistant", MessageCapture.appFor()); everything else is ignored. The only
+ * internet use is that optional feature, and only to the server you enter.
  */
 public class NotifRelayService extends NotificationListenerService {
 
@@ -55,6 +56,7 @@ public class NotifRelayService extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         prefs(this).edit().putLong("connected", System.currentTimeMillis()).apply();
+        MessageCapture.flushLater(this);    // send anything left over from before
     }
 
     static boolean relayOn(Context c) {
@@ -72,6 +74,7 @@ public class NotifRelayService extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
+        MessageCapture.onPosted(this, sbn);   // "Send messages to my assistant" (if on); read-only
         try {
             if (!relayOn(this)) return;
             String app = appFor(sbn.getPackageName());

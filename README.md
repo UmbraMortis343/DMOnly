@@ -54,7 +54,7 @@ home screen). Open Resistance Notifications, turn it on and allow notification a
 then re-shown (sender, message, picture, and the Reply/Like buttons, which also work on a smartwatch), the
 originals are removed, and tapping one opens The Resistance instead of the official app.
 
-It only reads Instagram and Messenger notifications and has no internet permission. If Android calls it a
+It only reads Instagram and Messenger notifications (plus Discord, for the optional feature below) and goes online only for that optional feature. If Android calls it a
 "restricted setting": *Settings → Apps → Resistance Notifications → ⋮ → Allow restricted settings*.
 Google Play Protect may warn about it because it reads notifications; that's expected for this kind of app.
 
@@ -62,6 +62,21 @@ Google Play Protect may warn about it because it reads notifications; that's exp
 for example when the phone has put it to sleep (Samsung does this to apps you don't open) or Android has
 taken away its permission to show notifications. If it can't show its own notification, it leaves the
 official one alone, so you never miss a message.
+
+## Send messages to your own assistant (optional, add-on)
+
+Off by default. In **Resistance Notifications → Send messages to my assistant** you can have the add-on
+read the official **Instagram, Messenger and Discord** apps' message notifications and send each message
+(app, sender, chat, Discord server/channel, text, time) to **your own server**, which keeps them for 48 hours
+so an AI assistant can tell you who messaged and what they said.
+
+- Read-only: it can't send messages, and your own replies aren't included.
+- It contacts only the server address you type in, using an add-only key you save in the add-on (kept in
+  its private storage, never shown again). It reads every message in a grouped notification and skips
+  repeats. If you're offline, messages wait on the phone (up to 48 hours).
+- The server needs a `POST /ingest/messages` endpoint (JSON `{"messages":[{id, app, sender, chat, place,
+  text, time}]}`, `Authorization: Bearer <key>`, `id` is a fingerprint to ignore repeats) and
+  `GET /ingest/ping` to check the key.
 
 ## Building it yourself
 
